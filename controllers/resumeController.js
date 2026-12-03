@@ -378,7 +378,7 @@ const generateATSResume = async (req, res) => {
             .font('Calibri').text(toolsString);
         }
 
-        if (project.link) {
+        if (project.showLink && project.link) {
           doc.font('Calibri-Bold').fontSize(8.5).fillColor('#0056b3').text(`Link: ${project.link}`);
         }
 
