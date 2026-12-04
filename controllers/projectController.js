@@ -429,6 +429,36 @@ const updateProjectStatus = async (req, res) => {
   }
 };
 
+// @desc    Set the visibility status for one project
+// @route   PATCH /api/projects/:id/visibility
+// @access  Private
+const updateProjectVisibility = async (req, res) => {
+  try {
+    const { showOnResume } = req.body;
+
+    if (typeof showOnResume !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'showOnResume must be a boolean' });
+    }
+
+    const project = await Project.findByIdAndUpdate(
+      req.params.id,
+      { $set: { showOnResume } },
+      { new: true, runValidators: true }
+    );
+
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project not found' });
+    }
+
+    const projectWithCategory = await populateCategories(project);
+    cache.flush();
+    emit('refresh-data', { resource: 'project', action: 'updateVisibility', projectId: projectWithCategory._id, showOnResume });
+    res.status(200).json({ success: true, message: `Project status updated to ${projectWithCategory.showOnResume ? 'visible' : 'hidden'} on resume`, project: projectWithCategory });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   getAllProjects,
   getProjects,
@@ -438,5 +468,6 @@ module.exports = {
   updateProject,
   deleteProject,
   deleteMultipleProjects,
-  updateProjectStatus
+  updateProjectStatus,
+  updateProjectVisibility
 };
